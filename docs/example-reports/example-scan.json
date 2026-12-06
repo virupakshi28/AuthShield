@@ -1,0 +1,54 @@
+{
+  "report_version": 1,
+  "scan": {
+    "id": 42,
+    "target_url": "http://127.0.0.1:8000",
+    "status": "completed",
+    "started_at": "2026-12-06T12:00:00+00:00",
+    "findings_count": 1
+  },
+  "executive_summary": {
+    "total_findings": 1,
+    "severity_distribution": {
+      "critical": 0,
+      "high": 1,
+      "medium": 0,
+      "low": 0
+    },
+    "overall_risk": "high",
+    "risk_description": "High risk: prioritize remediation because exploitation could expose protected data or bypass key controls."
+  },
+  "findings": [
+    {
+      "id": 104,
+      "title": "Cross-account access to an owner-controlled object",
+      "category": "bola",
+      "severity": "high",
+      "confidence": "high",
+      "status": "confirmed",
+      "endpoint": "GET /accounts/{account_id}",
+      "description": "Two controlled test accounts received successful, identical complete responses for the same object attested as owned by the first account.",
+      "evidence": "{\"status\":200,\"body_sample_bytes\":72,\"body_sample_truncated\":false,\"body_saved\":false}",
+      "details": {
+        "impact": "An authenticated user may read another user's private object.",
+        "remediation": "Enforce object-level authorization and scope each object lookup by both ID and authenticated owner or permitted scope.",
+        "reproduction_steps": "Use the owner test account to access the test object, then repeat with the distinct other test account. Compare the status and response in the controlled test environment.",
+        "request_evidence": "{\"method\":\"GET\",\"target\":\"http://127.0.0.1:8000/accounts/{account_id}\",\"headers\":{\"Authorization\":\"[REDACTED]\"},\"note\":\"Controlled-account probe; response body not persisted\"}",
+        "response_evidence": "{\"status\":200,\"headers\":{\"content-type\":\"application/json\"},\"body_sample_bytes\":72,\"body_sample_truncated\":false,\"body_saved\":false}"
+      }
+    }
+  ],
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/accounts/{account_id}",
+      "operation_id": "readAccount",
+      "probe_status": "tested",
+      "anonymous_status": 401,
+      "authenticated_status": 200,
+      "alternate_status": 200,
+      "rate_limit_evidence": "",
+      "bola_evidence": "[{\"owner_status\":200,\"other_status\":200,\"result\":\"cross_account_access_confirmed\",\"complete_bodies_equal\":true}]"
+    }
+  ]
+}

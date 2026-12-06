@@ -1,0 +1,14 @@
+fastapi==0.165.2
+uvicorn[standard]==0.34.0
+sqlalchemy==2.0.45
+pydantic==2.12.5
+pydantic-settings==2.8.1
+starlette==1.10.0
+PyJWT==2.15.1
+bcrypt==4.3.0
+httpx==0.28.1
+pytest==9.2.0
+psycopg[binary]==3.2.10
+alembic==1.15.1
+email-validator==2.2.0
+reportlab>=4.2,<5

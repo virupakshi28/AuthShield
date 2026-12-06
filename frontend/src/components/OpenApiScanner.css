@@ -1,0 +1,38 @@
+.openapi-scanner{margin-bottom:16px}
+.scanner-form{display:grid;gap:9px}
+.scanner-form label{font-size:11px;color:#98a8b3}
+.scanner-form input:not([type=checkbox]),.scanner-form textarea{width:100%;background:#0b131b;border:1px solid #2a3845;border-radius:6px;padding:10px;color:#e5edf3;outline:none}
+.scanner-form textarea{resize:vertical;font:11px "DM Mono",monospace;line-height:1.55}
+.scanner-form input:focus,.scanner-form textarea:focus{border-color:#48e0b2}
+.scanner-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.scanner-columns>div{display:grid;gap:8px}
+.scanner-options{border:1px solid #263541;border-radius:7px;padding:12px;color:#aab8c2;font-size:12px}
+.scanner-options summary,.finding-card summary{cursor:pointer;color:#48e0b2}
+.scanner-options[open]{display:grid;gap:9px}
+.check-label{display:flex;align-items:flex-start;gap:8px;line-height:1.5}
+.check-label input{accent-color:#48e0b2;margin-top:3px}
+.authorization-check{margin:4px 0}
+.scanner-form .primary:disabled{opacity:.5;cursor:not-allowed}
+.scanner-alert{margin-top:14px}
+.scan-output{margin-top:24px}
+.scan-result-summary{color:#48e0b2;font:12px "DM Mono",monospace;margin-bottom:16px}
+.scan-output h3{font-size:12px;margin:20px 0 8px}
+.operation-list{max-height:270px;overflow:auto;border-top:1px solid #25323e}
+.operation-row{display:grid;grid-template-columns:55px minmax(0,1fr) 155px;gap:10px;align-items:center;padding:9px 5px;border-bottom:1px solid #202c37;font-size:11px}
+.operation-row code{color:#48e0b2;font:10px "DM Mono",monospace}
+.operation-row span{overflow-wrap:anywhere}
+.operation-row small{color:#7f8e9b;text-align:right}
+.history-button{width:100%;text-align:left;background:transparent;color:#b6c1ca;font:inherit;cursor:pointer}
+.history-button:hover,.history-button:focus-visible{background:#17232d;outline:none}
+.finding-card{background:#0d151d;border:1px solid #263541;border-radius:7px;padding:13px;margin:9px 0;font-size:11px}
+.finding-card p{color:#9aa8b3;line-height:1.5;margin:9px 0}
+.finding-heading{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.finding-heading strong{flex:1}
+.severity,.finding-status{border-radius:4px;padding:3px 6px;font:10px "DM Mono",monospace;text-transform:uppercase}
+.severity-critical,.severity-high{background:#41242b;color:#ff9797}
+.severity-medium{background:#40341e;color:#f2c56f}
+.severity-low{background:#1d3430;color:#78d5ba}
+.finding-status{background:#202d39;color:#9eafbc}
+.finding-card summary{font-size:11px;margin-top:10px}
+.finding-card pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#080e14;padding:10px;border-radius:5px;color:#a5b8c5;font:10px "DM Mono",monospace}
+@media(max-width:650px){.scanner-columns{grid-template-columns:1fr}.operation-row{grid-template-columns:45px minmax(0,1fr)}.operation-row small{grid-column:2;text-align:left}}
