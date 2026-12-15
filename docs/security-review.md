@@ -16,17 +16,18 @@ The current review did not identify exposed credentials or production secrets in
 
 - JWT signatures are restricted to HS256; validation requires subject and expiration claims. The configured signing key must be at least 32 bytes.
 - Passwords are bcrypt-hashed, have a bounded input size, and are not written to audit events.
-- New accounts receive the least-privileged role. Admin elevation is a local CLI action; scan management, analytics, inventory, and reports are protected.
+- New accounts receive the least-privileged role. Admin elevation is a local CLI action. Scan history, reports, and assistant requests are checked against scan ownership and role: Users see their own scans, Moderators see scans with an owner, and Admins see all scans, including legacy ownerless scans. Endpoint inventory and aggregate analytics remain privileged.
 - Secure lab resource access filters by both resource identifier and owner. Vulnerable BOLA and SQL injection examples are separately disabled by default.
 - The vulnerable SQL lab operates on a dedicated in-memory synthetic table and does not query application data.
 - The scanner validates and pins loopback targets, restricts ports, disables redirects and environment proxies, skips non-GET operations, bounds operation/request/response counts, and never fetches a spec URL.
 - Scanner tokens and response bodies are not persisted; evidence limits headers and redacts authorization. BOLA testing requires operator-provided controlled-account and ownership attestations.
+- Optional AI is disabled by default and restricted to a loopback Ollama endpoint. The AI service builds sanitized evidence snapshots, rejects cloud-tagged models, disables proxy/redirect behavior, validates response schemas/references, and provides deterministic report fallback. A real Ollama model was not part of this review's validation.
 - Credentialed CORS rejects wildcard origins. API responses use no-store behavior and the app provides browser security headers.
 - Docker Compose binds host services to loopback, reads secrets from environment configuration, persists PostgreSQL data, and keeps vulnerable labs disabled.
 
 ## Previously addressed issues
 
-Earlier implementation review identified normal-user access to scan analytics/reports, insufficient JWT claim requirements, and legacy scanner transport behavior. The current routes restrict scan/report data to admins and moderators; JWT validation requires `sub` and `exp`; and scanner paths validate loopback targets while disabling redirects and proxy environment settings. Regression tests cover the access boundary, token validation, scanner transport constraints, and report access.
+Earlier implementation review identified normal-user access to scan analytics/reports, insufficient JWT claim requirements, and legacy scanner transport behavior. Current scan and report routes enforce owner-aware visibility; Admins retain broader access, Moderators see owned scans, and ordinary Users see only their own scans. JWT validation requires `sub` and `exp`; scanner paths validate loopback targets while disabling redirects and proxy environment settings. Regression tests cover the access boundary, token validation, scanner transport constraints, and report access.
 
 ## Remaining risks and limitations
 

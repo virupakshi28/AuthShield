@@ -16,6 +16,7 @@
 .scanner-alert{margin-top:14px}
 .scan-output{margin-top:24px}
 .scan-result-summary{color:#48e0b2;font:12px "DM Mono",monospace;margin-bottom:16px}
+.scan-result-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px}
 .scan-output h3{font-size:12px;margin:20px 0 8px}
 .operation-list{max-height:270px;overflow:auto;border-top:1px solid #25323e}
 .operation-row{display:grid;grid-template-columns:55px minmax(0,1fr) 155px;gap:10px;align-items:center;padding:9px 5px;border-bottom:1px solid #202c37;font-size:11px}

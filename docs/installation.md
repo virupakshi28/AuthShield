@@ -28,6 +28,7 @@ Open `http://localhost:5173`. The API listens at `http://localhost:8000`; Alembi
 ## Docker Compose
 
 Copy `.env.example` to `.env`. Replace `JWT_SECRET` and `POSTGRES_PASSWORD` with unique random values before starting services. Use URL-safe characters in `POSTGRES_PASSWORD` because the value is embedded in `DATABASE_URL`.
+The vulnerable lab flags remain false and `LAB_MODE_ENABLED=false` in Compose. Do not enable lab mode outside an isolated local exercise.
 
 ```powershell
 Copy-Item .env.example .env
@@ -49,7 +50,7 @@ docker compose down
 
 ## Operator account
 
-Register through the dashboard, then promote the account locally:
+Register through the dashboard with a valid email and a password of at least 12 characters, then promote the account locally:
 
 ```powershell
 $env:PYTHONPATH = "backend"

@@ -6,7 +6,7 @@ The application pins JWT signing to HS256, rejects signing secrets shorter than 
 
 ## Safety controls
 
-- Scanner requests require an admin/moderator JWT and an explicit authorization affirmation.
+- Scanner requests require an authenticated JWT and an explicit authorization affirmation. Users can access only their own scans; Moderators can access scans with an owner; Admins can access all scans, including legacy ownerless scans. Endpoint inventory and aggregate analytics remain Admin/Moderator-only.
 - Targets must be plain HTTP on loopback; approved ports are 80, 8000, 8080, and 5173. Configured hostnames are resolved and pinned to loopback.
 - OpenAPI `servers` are ignored. The user-provided spec is never fetched remotely.
 - Redirect following and environment proxies are disabled.
@@ -15,6 +15,7 @@ The application pins JWT signing to HS256, rejects signing secrets shorter than 
 - Optional rate-limit verification sends at most three GET requests 200 ms apart.
 - BOLA checks require two distinct controlled-account tokens and an operator attestation for a resource owned by the first account.
 - Tokens and response bodies are not stored. Evidence contains selected headers/status/length only.
+- Optional AI reporting and the assistant use a loopback-only Ollama endpoint. AI is disabled by default; no hosted provider is supported, and the model receives a sanitized scan evidence snapshot rather than the original spec, credentials, IDs, or raw response bodies.
 
 ## Interpreting findings
 

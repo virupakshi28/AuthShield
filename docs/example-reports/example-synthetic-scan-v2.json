@@ -1,0 +1,168 @@
+{
+  "report_version": 2,
+  "report": {
+    "title": "API Security Assessment Report",
+    "generated_at": "2026-01-01T12:00:00+00:00",
+    "confidentiality": "Confidential - Authorized recipients only"
+  },
+  "scan": {
+    "id": 42,
+    "scan_number": 1,
+    "target_url": "http://127.0.0.1:8000",
+    "status": "completed",
+    "started_at": "2026-01-01T11:00:00+00:00",
+    "findings_count": 1
+  },
+  "executive_summary": {
+    "narrative": "AuthShield recorded 1 API operation, successfully tested 1, skipped 0, and could not reach 0. The scan recorded 1 finding; the highest recorded severity is HIGH.",
+    "total_findings": 1,
+    "severity_distribution": {
+      "critical": 0,
+      "high": 1,
+      "medium": 0,
+      "low": 0,
+      "informational": 0
+    },
+    "overall_risk": "high",
+    "risk_description": "High risk: prioritize remediation because exploitation could expose protected data or bypass key controls."
+  },
+  "application_overview": "The scan evidence does not establish the application's business purpose or full API architecture. Observed HTTP results describe only the tested requests and do not establish the behavior of untested routes.",
+  "scope_and_methodology": {
+    "narrative": "This synthetic example represents bounded, read-only GET checks of an imported OpenAPI operation. It is not a real assessment or a broader penetration test.",
+    "target_url": "http://127.0.0.1:8000",
+    "openapi_metadata": "Not retained with the scan record.",
+    "http_methods_discovered": [
+      "GET"
+    ],
+    "discovered_operations": 1,
+    "tested_operations": 1,
+    "skipped_operations": 0,
+    "skipped_statuses": [],
+    "unreachable_operations": 0,
+    "credentialed_operations": 1,
+    "active_probe_scope": "Bounded read-only GET requests; non-GET operations were not actively probed."
+  },
+  "coverage": {
+    "analysis": "Coverage: 1 of 1 operations were tested; 0 were skipped and 0 were unreachable. A missing response or credential is not evidence that a control is secure.",
+    "discovered_operations": 1,
+    "tested_operations": 1,
+    "skipped_operations": 0,
+    "unreachable_operations": 0,
+    "limitations": [
+      "Non-GET operations were inventoried but not actively probed.",
+      "Responses and authentication behavior apply only to the recorded requests and supplied credentials.",
+      "The imported OpenAPI title, version, security scheme definitions, and full specification are not retained."
+    ]
+  },
+  "endpoint_analysis": [
+    {
+      "ref": "operation-1",
+      "method": "GET",
+      "path": "/accounts/{account_id}",
+      "test_status": "tested",
+      "response": {
+        "anonymous": 401,
+        "authenticated": 200,
+        "alternate": 200
+      },
+      "authentication_behavior": "Anonymous HTTP 401; authenticated HTTP 200.",
+      "security_observations": "",
+      "related_findings": [
+        "finding-1"
+      ],
+      "evidence_refs": [
+        "operation-1"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": 104,
+      "ref": "finding-1",
+      "title": "Cross-account access to an owner-controlled object",
+      "category": "bola",
+      "severity": "high",
+      "confidence": "high",
+      "status": "confirmed",
+      "endpoint": "GET /accounts/{account_id}",
+      "description": "In this synthetic example, two controlled test accounts received successful, identical complete responses for an object attested as owned by the first account.",
+      "evidence": "{\"status\":200,\"body_sample_bytes\":72,\"body_sample_truncated\":false,\"body_saved\":false}",
+      "cvss_score": null,
+      "cvss_note": "CVSS was not calculated; no supported scoring method is recorded in this scan.",
+      "owasp_reference": "OWASP API Security Top 10 2023 - API1: Broken Object Level Authorization",
+      "analysis": {
+        "simple_explanation": "Two controlled test accounts received successful, identical complete responses for the same object attested as owned by the first account.",
+        "attack_scenario": "In an authorized test environment, repeat the same object request with a distinct controlled account.",
+        "business_impact": "An authenticated user may read another user's private object.",
+        "secure_coding_recommendations": [
+          "Enforce object-level authorization and scope each object lookup by both ID and authenticated owner or permitted scope."
+        ],
+        "evidence_refs": [
+          "finding-1"
+        ]
+      },
+      "details": {
+        "impact": "An authenticated user may read another user's private object.",
+        "remediation": "Enforce object-level authorization and scope each object lookup by both ID and authenticated owner or permitted scope.",
+        "reproduction_steps": "This is synthetic sample text only; validate any real finding using explicitly authorized controlled accounts.",
+        "request_evidence": "{\"method\":\"GET\",\"target\":\"http://127.0.0.1:8000/accounts/{account_id}\",\"headers\":{\"Authorization\":\"[REDACTED]\"}}",
+        "response_evidence": "{\"status\":200,\"headers\":{\"content-type\":\"application/json\"},\"body_sample_bytes\":72,\"body_saved\":false}"
+      }
+    }
+  ],
+  "security_strengths": [
+    {
+      "kind": "authentication",
+      "operation_ref": "operation-1",
+      "title": "Anonymous request was rejected",
+      "explanation": "The synthetic anonymous probe to GET /accounts/{account_id} returned HTTP 401.",
+      "remaining_unverified": "This observation does not verify authorization behavior for every account or resource.",
+      "evidence_refs": [
+        "operation-1"
+      ]
+    }
+  ],
+  "zero_finding_assessment": "Not applicable: this synthetic scan contains one or more findings.",
+  "risk_assessment": {
+    "overall_risk": "high",
+    "severity_distribution": {
+      "critical": 0,
+      "high": 1,
+      "medium": 0,
+      "low": 0,
+      "informational": 0
+    },
+    "cvss_scores_calculated": false,
+    "coverage_analysis": "One of one operations was tested. Interpret results within the documented coverage."
+  },
+  "remediation_roadmap": {
+    "immediate": [
+      "Address the synthetic high-severity sample finding."
+    ],
+    "short_term": [],
+    "long_term": []
+  },
+  "conclusion": "This synthetic example is illustrative only. Real findings require human review and validation within the authorized test scope.",
+  "ai_generation": {
+    "status": "disabled",
+    "provider": null,
+    "model": null,
+    "generated_at": "2026-01-01T12:00:00+00:00",
+    "external_data_shared": false,
+    "detail": "Deterministic report content was used."
+  },
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/accounts/{account_id}",
+      "operation_id": "readAccount",
+      "probe_status": "tested",
+      "anonymous_status": 401,
+      "authenticated_status": 200,
+      "authenticated_probe_status": "completed",
+      "alternate_status": 200,
+      "rate_limit_evidence": "",
+      "bola_evidence": "[{\"owner_status\":200,\"other_status\":200,\"result\":\"cross_account_access_confirmed\",\"complete_bodies_equal\":true}]"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { endpointSummary } from "./openApiScannerUtils.js";
 import "./OpenApiScanner.css";
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
@@ -8,29 +9,10 @@ function formatDetail(detail) {
   return detail || "The scan request failed.";
 }
 
-export function endpointSummary(endpoint) {
-  const statuses = [
-    endpoint.anonymous_status != null ? `anon ${endpoint.anonymous_status}` : null,
-    endpoint.authenticated_status != null ? `primary ${endpoint.authenticated_status}` : null,
-    endpoint.alternate_status != null ? `alternate ${endpoint.alternate_status}` : null,
-  ].filter(Boolean);
-  try {
-    const bola = JSON.parse(endpoint.bola_evidence || "[]");
-    for (const result of bola) statuses.push(`BOLA ${result.result}`);
-  } catch {
-    statuses.push("BOLA evidence unavailable");
-  }
-  try {
-    const rateLimit = JSON.parse(endpoint.rate_limit_evidence || "{}");
-    if (rateLimit.statuses) statuses.push(`rate ${rateLimit.statuses.join("/")}`);
-  } catch {
-    statuses.push("rate evidence unavailable");
-  }
-  return [endpoint.probe_status, ...statuses].join(" · ");
-}
+export { endpointSummary };
 
-export default function OpenApiScanner({ accessToken, onCompleted }) {
-  const [targetUrl, setTargetUrl] = useState("http://localhost:8000");
+export default function OpenApiScanner({ accessToken, onCompleted, onDownload, downloadingReport }) {
+  const [targetUrl, setTargetUrl] = useState("http://127.0.0.1:8000");
   const [specText, setSpecText] = useState("");
   const [bearerToken, setBearerToken] = useState("");
   const [alternateToken, setAlternateToken] = useState("");
@@ -116,12 +98,12 @@ export default function OpenApiScanner({ accessToken, onCompleted }) {
   return (
     <section className="panel openapi-scanner">
       <div className="panel-head">
-        <div>
-          <h2>OpenAPI security scan</h2>
-          <p>Requires admin/moderator access. Imports OpenAPI 3.0/3.1 JSON and probes read-only GET operations on loopback only.</p>
-        </div>
-        <span className="live">SAFE MODE</span>
-      </div>
+  <div>
+    <h2>OpenAPI security scan</h2>
+    <p>Available to all authenticated users. Imports OpenAPI 3.0/3.1 JSON and probes read-only GET operations on loopback only.</p>
+  </div>
+  <span className="live">SAFE MODE</span>
+</div>
 
       <form className="scanner-form" onSubmit={submit}>
         <label>Authorized loopback API base URL</label>
@@ -184,8 +166,26 @@ export default function OpenApiScanner({ accessToken, onCompleted }) {
       {scan && (
         <div className="scan-output">
           <div className="scan-result-summary">
-            Scan #{scan.id} completed · {scan.endpoints.length} operations discovered · {scan.findings_count} findings
+            Scan #{scan.scan_number ?? "—"} · {scan.status} · {scan.endpoints.length} operations discovered · {scan.findings_count} findings
           </div>
+            <div className="scan-result-actions">
+              <button
+                className="subtle"
+                type="button"
+                disabled={Boolean(downloadingReport)}
+                onClick={() => onDownload?.(scan, "pdf")}
+              >
+                {downloadingReport === `${scan.id}:pdf` ? "Downloading PDF..." : "Download PDF Report"}
+              </button>
+              <button
+                className="subtle"
+                type="button"
+                disabled={Boolean(downloadingReport)}
+                onClick={() => onDownload?.(scan, "json")}
+              >
+                {downloadingReport === `${scan.id}:json` ? "Downloading JSON..." : "Download JSON Report"}
+              </button>
+            </div>
           <h3>Discovered operations</h3>
           <div className="operation-list">
             {scan.endpoints.map((endpoint) => (

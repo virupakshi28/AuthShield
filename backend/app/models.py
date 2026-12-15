@@ -20,8 +20,11 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(20), default=Role.user.value)
+    is_active: Mapped[bool] = mapped_column(default=True)
+    token_version: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     resources: Mapped[list["LabResource"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
+    scans: Mapped[list["SecurityScan"]] = relationship(back_populates="owner")
 
 
 class LabResource(Base):
@@ -38,10 +41,16 @@ class SecurityScan(Base):
     __tablename__ = "security_scans"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     target_url: Mapped[str] = mapped_column(String(500))
     status: Mapped[str] = mapped_column(String(30), default="completed")
     findings_count: Mapped[int] = mapped_column(Integer, default=0)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    owner: Mapped["User | None"] = relationship(back_populates="scans")
     results: Mapped[list["ScanFinding"]] = relationship(back_populates="scan", cascade="all, delete-orphan")
     endpoints: Mapped[list["DiscoveredEndpoint"]] = relationship(back_populates="scan", cascade="all, delete-orphan")
     authorization: Mapped["ScanAuthorization | None"] = relationship(back_populates="scan", cascade="all, delete-orphan", uselist=False)
@@ -84,6 +93,10 @@ class DiscoveredEndpoint(Base):
     probe_status: Mapped[str] = mapped_column(String(40))
     anonymous_status: Mapped[int | None] = mapped_column(Integer, nullable=True)
     authenticated_status: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    authenticated_probe_status: Mapped[str] = mapped_column(
+        String(30), default="not_provided", server_default="not_provided"
+    )
+    probe_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     alternate_status: Mapped[int | None] = mapped_column(Integer, nullable=True)
     rate_limit_evidence: Mapped[str] = mapped_column(Text, default="")
     bola_evidence: Mapped[str] = mapped_column(Text, default="")

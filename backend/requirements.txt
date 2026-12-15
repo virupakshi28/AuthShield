@@ -12,3 +12,4 @@ psycopg[binary]==3.2.10
 alembic==1.15.1
 email-validator==2.2.0
 reportlab>=4.2,<5
+redis==5.2.1

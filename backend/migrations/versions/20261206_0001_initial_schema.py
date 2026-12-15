@@ -127,7 +127,21 @@ def upgrade() -> None:
         created_tables.append(migration_created_tables.name)
 
     for table in metadata.sorted_tables:
-        if table.name == migration_created_tables.name or table.name in existing_tables:
+        if table.name == migration_created_tables.name:
+            continue
+        if table.name in existing_tables:
+            existing_columns = {
+                column["name"]
+                for column in sa.inspect(bind).get_columns(table.name)
+            }
+            expected_columns = set(table.c.keys())
+            missing = expected_columns - existing_columns
+            if missing:
+                raise RuntimeError(
+                    f"Existing table {table.name} is missing initial migration columns: "
+                    f"{', '.join(sorted(missing))}. Restore the expected schema or apply the "
+                    "versioned compatibility migrations before upgrading."
+                )
             continue
         table.create(bind)
         created_tables.append(table.name)

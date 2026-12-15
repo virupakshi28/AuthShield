@@ -7,7 +7,6 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi.responses import RedirectResponse
-from fastapi.routing import APIRoute
 from sqlalchemy import select
 from alembic import command
 from alembic.config import Config
@@ -28,11 +27,13 @@ async def lifespan(_: FastAPI):
         command.upgrade(alembic_config, "head")
     with SessionLocal() as db:
         known = set(db.execute(select(models.APIEndpoint.method, models.APIEndpoint.path)).all())
-        for route in app.routes:
-            if isinstance(route, APIRoute) and route.path.startswith("/api/"):
-                for method in route.methods or set():
-                    if method in {"GET", "POST", "PUT", "PATCH", "DELETE"} and (method, route.path) not in known:
-                        db.add(models.APIEndpoint(method=method, path=route.path))
+        for path, path_item in app.openapi()["paths"].items():
+            if not path.startswith("/api/"):
+                continue
+            for method in path_item:
+                method = method.upper()
+                if method in {"GET", "POST", "PUT", "PATCH", "DELETE"} and (method, path) not in known:
+                    db.add(models.APIEndpoint(method=method, path=path))
         db.commit()
     yield
 
@@ -45,7 +46,30 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
-        response.headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+        if request.url.path == "/docs" or request.url.path.startswith("/docs/"):
+            content_security_policy = (
+                "default-src 'none'; "
+                "script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; "
+                "style-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; "
+                "img-src 'self' data: https://fastapi.tiangolo.com; "
+                "font-src 'self' https://cdn.jsdelivr.net data:; "
+                "connect-src 'self'; "
+                "frame-ancestors 'none'"
+            )
+        elif request.url.path == "/redoc":
+            content_security_policy = (
+                "default-src 'none'; "
+                "script-src 'self' https://cdn.jsdelivr.net; "
+                "style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; "
+                "img-src 'self' data: https://fastapi.tiangolo.com https://cdn.redoc.ly; "
+                "font-src https://fonts.gstatic.com data:; "
+                "worker-src blob:; "
+                "connect-src 'self'; "
+                "frame-ancestors 'none'"
+            )
+        else:
+            content_security_policy = "default-src 'none'; frame-ancestors 'none'"
+        response.headers.setdefault("Content-Security-Policy", content_security_policy)
         response.headers.setdefault("Referrer-Policy", "no-referrer")
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         if request.url.path.startswith("/api/"):

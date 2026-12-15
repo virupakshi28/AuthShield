@@ -1,6 +1,6 @@
 from datetime import datetime
 import json
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr, field_validator, model_validator
 
@@ -33,6 +33,35 @@ class UserResponse(BaseModel):
     id: int
     email: str
     role: str
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AdminUserResponse(BaseModel):
+    id: int
+    email: str
+    role: str
+    is_active: bool
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AdminUserUpdate(BaseModel):
+    role: Literal["user", "admin"] | None = None
+    is_active: bool | None = None
+
+    @model_validator(mode="after")
+    def require_update(self):
+        if self.role is None and self.is_active is None:
+            raise ValueError("At least one user field must be provided")
+        return self
+
+
+class AuditLogResponse(BaseModel):
+    id: int
+    actor_id: int | None
+    event_type: str
+    detail: str
+    created_at: datetime
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -70,6 +99,8 @@ class SQLLabSearchResponse(BaseModel):
 
 class ScanRequest(BaseModel):
     target_url: str = Field(min_length=8, max_length=500)
+    authorization_confirmed: bool
+    authorization_note: str = Field(min_length=12, max_length=500)
 
 
 class BolaTestCase(BaseModel):
@@ -137,6 +168,27 @@ class OpenAPIScanRequest(BaseModel):
         return value
 
 
+class AssistantMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=1500)
+    model_config = ConfigDict(extra="forbid")
+
+
+class AssistantRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    explanation_style: Literal["simple", "technical"] = "simple"
+    history: list[AssistantMessage] = Field(default_factory=list, max_length=12)
+    model_config = ConfigDict(extra="forbid")
+
+    @field_validator("question")
+    @classmethod
+    def require_nonempty_question(cls, value: str) -> str:
+        question = value.strip()
+        if not question:
+            raise ValueError("Question must not be empty")
+        return question
+
+
 class FindingDetailsResponse(BaseModel):
     impact: str
     remediation: str
@@ -168,6 +220,8 @@ class DiscoveredEndpointResponse(BaseModel):
     probe_status: str
     anonymous_status: int | None
     authenticated_status: int | None
+    authenticated_probe_status: str = "not_provided"
+    probe_error: str | None = None
     alternate_status: int | None
     rate_limit_evidence: str
     bola_evidence: str
@@ -176,6 +230,7 @@ class DiscoveredEndpointResponse(BaseModel):
 
 class ScanResponse(BaseModel):
     id: int
+    scan_number: int | None = None
     target_url: str
     status: str
     findings_count: int
