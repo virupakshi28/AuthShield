@@ -595,17 +595,12 @@ async def ask_scan_assistant(
     except AIServiceError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-    conversation = [
-        {"role": message.role, "content": message.content}
-        for message in payload.history
-    ]
     try:
         return await provider.generate(
             ASSISTANT_SYSTEM_PROMPTS[payload.explanation_style],
             {
                 "scan_evidence": evidence.model_dump(),
                 "question": payload.question,
-                "conversation_history": conversation,
             },
             GroundedAIResponse,
             evidence.evidence_refs,
