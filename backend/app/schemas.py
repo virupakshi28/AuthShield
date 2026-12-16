@@ -2,7 +2,21 @@ from datetime import datetime
 import json
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    SecretStr,
+    computed_field,
+    field_validator,
+    model_validator,
+)
+
+from app.endpoint_explanations import (
+    explain_authenticated_probe_status,
+    explain_probe_status,
+)
 
 
 class RegisterRequest(BaseModel):
@@ -226,6 +240,25 @@ class DiscoveredEndpointResponse(BaseModel):
     rate_limit_evidence: str
     bola_evidence: str
     model_config = ConfigDict(from_attributes=True)
+
+    @computed_field
+    @property
+    def probe_explanation(self) -> str:
+        return explain_probe_status(
+            self.probe_status,
+            self.path,
+            self.anonymous_status,
+        )
+
+    @computed_field
+    @property
+    def authenticated_probe_explanation(self) -> str:
+        return explain_authenticated_probe_status(
+            self.authenticated_probe_status,
+            self.probe_status,
+            self.authenticated_status,
+            self.probe_error,
+        )
 
 
 class ScanResponse(BaseModel):

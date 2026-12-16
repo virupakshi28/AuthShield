@@ -143,6 +143,32 @@ def test_json_report_is_additive_and_separates_evidence_and_narrative():
         "The operation was inventoried but not actively probed"
     )
     assert "required path parameter" in coverage["skipped_endpoints"][1]["skip_reason"]
+    assert coverage["skipped_endpoints"][0]["skip_reason"] == (
+        "The operation was inventoried but not actively probed because active "
+        "probes are limited to GET."
+    )
+    assert coverage["skipped_endpoints"][1]["skip_reason"] == (
+        "A required path parameter had no usable example or default value."
+    )
+    assert any(
+        "Skipped POST /transactions: This operation was inventoried but not "
+        "requested because active probes are restricted to GET."
+        in limitation
+        for limitation in coverage["limitations"]
+    )
+    missing_example = next(
+        item
+        for item in report["endpoint_analysis"]
+        if item["path"] == "/users/{user_id}"
+    )
+    assert "user_id" in missing_example["probe_explanation"]
+    assert "No primary bearer token was supplied" in missing_example[
+        "authenticated_probe_explanation"
+    ]
+    compact_endpoint = next(
+        item for item in report["endpoints"] if item["path"] == "/users/{user_id}"
+    )
+    assert compact_endpoint["probe_explanation"] == missing_example["probe_explanation"]
     assert {item["path"] for item in coverage["requires_further_testing"]} == {
         "/unavailable",
         "/quota",
@@ -192,9 +218,12 @@ def test_pdf_uses_shared_report_data_and_separates_statuses_and_claim_sources():
         "Scanner-recorded assessment metrics",
         r"Tested endpoints \(1\)",
         r"Skipped endpoints \(2\)",
-        "Exact recorded skip reason",
-        "inventoried but not actively probed",
-        "required path parameter",
+        "Why it was skipped / what to do next",
+        "active probes are restricted to GET",
+        "No usable example or default was available for path",
+        r"parameter\(s\): user_id",
+        "Add representative examples or defaults",
+        "rerun the scan.",
         r"Endpoints requiring further testing \(2\)",
         "Recorded optional probe results",
         "other_account_denied",

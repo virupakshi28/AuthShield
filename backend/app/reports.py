@@ -28,6 +28,10 @@ from app.ai_service import (
     build_scan_evidence,
     deterministic_report_assessment,
 )
+from app.endpoint_explanations import (
+    explain_authenticated_probe_status,
+    explain_probe_status,
+)
 from app.models import SecurityScan
 
 RISK_DESCRIPTIONS = {
@@ -123,6 +127,17 @@ def _endpoint_analysis(evidence: ScanEvidence) -> list[dict[str, Any]]:
             "skip_reason": (
                 _skip_reason(operation.status) if is_skipped else None
             ),
+            "probe_explanation": explain_probe_status(
+                operation.status,
+                operation.path,
+                operation.anonymous_status,
+            ),
+            "authenticated_probe_explanation": explain_authenticated_probe_status(
+                operation.authenticated_probe_status,
+                operation.status,
+                operation.authenticated_status,
+                operation.probe_error,
+            ),
             "data_source": "Scanner-recorded endpoint data",
             "response": {
                 "anonymous": operation.anonymous_status,
@@ -177,7 +192,8 @@ def _coverage_limitations(endpoint_analysis: list[dict[str, Any]]) -> list[str]:
     for endpoint in endpoint_analysis:
         if endpoint["status_group"] == "skipped":
             limitations.append(
-                f"Skipped {endpoint['method']} {endpoint['path']}: {endpoint['skip_reason']}"
+                f"Skipped {endpoint['method']} {endpoint['path']}: "
+                f"{endpoint['probe_explanation']}"
             )
         elif endpoint["test_status"] == "unreachable":
             detail = f" ({endpoint['probe_error']})" if endpoint["probe_error"] else ""
@@ -537,9 +553,20 @@ def build_scan_report_data(
                 "path": endpoint.path,
                 "operation_id": endpoint.operation_id,
                 "probe_status": endpoint.status,
+                "probe_explanation": explain_probe_status(
+                    endpoint.status,
+                    endpoint.path,
+                    endpoint.anonymous_status,
+                ),
                 "anonymous_status": endpoint.anonymous_status,
                 "authenticated_status": endpoint.authenticated_status,
                 "authenticated_probe_status": endpoint.authenticated_probe_status,
+                "authenticated_probe_explanation": explain_authenticated_probe_status(
+                    endpoint.authenticated_probe_status,
+                    endpoint.status,
+                    endpoint.authenticated_status,
+                    endpoint.probe_error,
+                ),
                 "alternate_status": endpoint.alternate_status,
                 "rate_limit_evidence": endpoint.rate_limit_evidence,
                 "bola_evidence": endpoint.bola_evidence,
@@ -1056,12 +1083,17 @@ def create_scan_pdf(
 
     story.append(subsection(f"Skipped endpoints ({len(coverage['skipped_endpoints'])})"))
     skipped_rows = [
-        [item["method"], item["path"], item["test_status"], item["skip_reason"]]
+        [
+            item["method"],
+            item["path"],
+            item["test_status"],
+            item["probe_explanation"],
+        ]
         for item in coverage["skipped_endpoints"]
     ]
     if skipped_rows:
         story.append(make_endpoint_table(
-            ("Method", "Path", "Recorded status", "Exact recorded skip reason"),
+            ("Method", "Path", "Recorded status", "Why it was skipped / what to do next"),
             skipped_rows,
             [18 * mm, 48 * mm, 35 * mm, 73 * mm],
         ))

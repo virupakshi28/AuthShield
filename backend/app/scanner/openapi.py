@@ -1,3 +1,4 @@
+import math
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
@@ -28,19 +29,42 @@ class Operation:
         return result if "{" not in result else None
 
 
-def _parameter_example(parameter: dict[str, Any]) -> str | None:
-    if "example" in parameter:
-        return str(parameter["example"])
+def _scalar_example(value: Any) -> str | None:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, str):
+        return value if value.strip() else None
+    if isinstance(value, (int, float)):
+        if isinstance(value, float) and not math.isfinite(value):
+            return None
+        return str(value)
+    return None
+
+
+def _parameter_example(parameter: dict[str, Any], openapi_version: str) -> str | None:
+    """Prefer parameter example/named examples, schema example/3.1 examples, then default."""
+    candidates = [parameter.get("example")]
+
+    named_examples = parameter.get("examples")
+    if isinstance(named_examples, dict):
+        candidates.extend(
+            example.get("value")
+            for example in named_examples.values()
+            if isinstance(example, dict) and "$ref" not in example
+        )
+
     schema = parameter.get("schema")
-    if isinstance(schema, dict) and "example" in schema:
-        return str(schema["example"])
-    if isinstance(schema, dict) and "default" in schema:
-        return str(schema["default"])
-    examples = parameter.get("examples")
-    if isinstance(examples, dict) and examples:
-        first = next(iter(examples.values()))
-        if isinstance(first, dict) and "value" in first:
-            return str(first["value"])
+    if isinstance(schema, dict):
+        candidates.append(schema.get("example"))
+        schema_examples = schema.get("examples")
+        if openapi_version.startswith("3.1.") and isinstance(schema_examples, list):
+            candidates.extend(schema_examples)
+        candidates.append(schema.get("default"))
+
+    for candidate in candidates:
+        value = _scalar_example(candidate)
+        if value is not None:
+            return value
     return None
 
 
@@ -78,8 +102,9 @@ def parse_openapi(document: dict[str, Any]) -> list[Operation]:
                 })
             path_parameters = tuple(name for name in parameters if "{" + name + "}" in path)
             path_examples = {
-                name: example for name, parameter in parameters.items()
-                if (example := _parameter_example(parameter)) is not None
+                name: example
+                for name, parameter in parameters.items()
+                if (example := _parameter_example(parameter, version)) is not None
             }
             security = operation.get("security", global_security)
             security_required = (

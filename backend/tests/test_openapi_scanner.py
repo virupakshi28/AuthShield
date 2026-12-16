@@ -190,6 +190,179 @@ def test_openapi_parser_discovers_methods_and_safely_encodes_path_examples():
     })[0].security_required
 
 
+def _single_path_operation(parameter: dict, openapi_version: str = "3.1.0"):
+    return parse_openapi({
+        "openapi": openapi_version,
+        "paths": {
+            "/items/{item_id}": {
+                "get": {
+                    "parameters": [parameter],
+                    "responses": {"200": {"description": "OK"}},
+                }
+            }
+        },
+    })[0]
+
+
+def test_parameter_examples_have_explicit_deterministic_precedence():
+    operation = _single_path_operation({
+        "name": "item_id",
+        "in": "path",
+        "example": "parameter-explicit",
+        "examples": {
+            "first": {"value": "parameter-named"},
+            "second": {"value": "parameter-named-second"},
+        },
+        "schema": {
+            "example": "schema-explicit",
+            "examples": ["schema-array"],
+            "default": "schema-default",
+        },
+    })
+    assert operation.concrete_path() == "/items/parameter-explicit"
+
+    invalid_explicit = _single_path_operation({
+        "name": "item_id",
+        "in": "path",
+        "example": " ",
+        "examples": {"valid": {"value": "named-fallback"}},
+        "schema": {"default": "schema-default"},
+    })
+    assert invalid_explicit.concrete_path() == "/items/named-fallback"
+
+    named_example = _single_path_operation({
+        "name": "item_id",
+        "in": "path",
+        "examples": {
+            "invalid": {"value": []},
+            "first-valid": {"value": "named-example"},
+            "later-valid": {"value": "later-example"},
+        },
+        "schema": {"example": "schema-example", "default": "schema-default"},
+    })
+    assert named_example.concrete_path() == "/items/named-example"
+
+    schema_example = _single_path_operation({
+        "name": "item_id",
+        "in": "path",
+        "schema": {
+            "example": "schema-example",
+            "examples": ["schema-array"],
+            "default": "schema-default",
+        },
+    })
+    assert schema_example.concrete_path() == "/items/schema-example"
+
+
+def test_openapi_31_schema_examples_arrays_and_default_fallback():
+    array_example = _single_path_operation({
+        "name": "item_id",
+        "in": "path",
+        "schema": {
+            "examples": [None, "", {"not": "scalar"}, "array-example"],
+            "default": "schema-default",
+        },
+    })
+    assert array_example.concrete_path() == "/items/array-example"
+
+    default_example = _single_path_operation({
+        "name": "item_id",
+        "in": "path",
+        "schema": {"default": "schema-default"},
+    })
+    assert default_example.concrete_path() == "/items/schema-default"
+
+    reference_only = _single_path_operation({
+        "name": "item_id",
+        "in": "path",
+        "examples": {"external": {"$ref": "https://example.test/examples/item"}},
+        "schema": {"example": {"$ref": "#/components/examples/item"}},
+    })
+    assert reference_only.concrete_path() is None
+
+
+def test_openapi_30_ignores_schema_examples_and_uses_default_only():
+    with_default = _single_path_operation({
+        "name": "item_id",
+        "in": "path",
+        "schema": {
+            "examples": ["openapi-31-only"],
+            "default": "openapi-30-default",
+        },
+    }, openapi_version="3.0.3")
+    assert with_default.concrete_path() == "/items/openapi-30-default"
+
+    without_default = _single_path_operation({
+        "name": "item_id",
+        "in": "path",
+        "schema": {"examples": ["openapi-31-only"]},
+    }, openapi_version="3.0.3")
+    assert without_default.path_examples == {}
+    assert without_default.concrete_path() is None
+
+
+@pytest.mark.parametrize(
+    ("example", "expected"),
+    (
+        (0, "/items/0"),
+        (12.5, "/items/12.5"),
+        (False, "/items/false"),
+        (True, "/items/true"),
+    ),
+)
+def test_numeric_and_boolean_path_examples_are_stringified(example, expected):
+    operation = _single_path_operation({
+        "name": "item_id",
+        "in": "path",
+        "example": example,
+    })
+    assert operation.concrete_path() == expected
+
+
+@pytest.mark.parametrize("example", (None, "", " \t ", {}, [], float("nan"), float("inf")))
+def test_invalid_path_examples_do_not_create_values(example):
+    operation = _single_path_operation({
+        "name": "item_id",
+        "in": "path",
+        "example": example,
+        "examples": {"invalid": {"value": example}},
+        "schema": {
+            "example": example,
+            "examples": [example],
+            "default": example,
+        },
+    })
+    assert operation.path_examples == {}
+    assert operation.concrete_path() is None
+
+
+def test_path_parameter_inheritance_operation_override_and_url_encoding():
+    operations = parse_openapi({
+        "openapi": "3.0.3",
+        "paths": {
+            "/items/{item_id}": {
+                "parameters": [{
+                    "name": "item_id",
+                    "in": "path",
+                    "example": "shared value/one",
+                }],
+                "get": {"responses": {"200": {"description": "OK"}}},
+                "post": {
+                    "parameters": [{
+                        "name": "item_id",
+                        "in": "path",
+                        "example": "operation override",
+                    }],
+                    "responses": {"200": {"description": "OK"}},
+                },
+            }
+        },
+    })
+
+    assert operations[0].concrete_path() == "/items/shared%20value%2Fone"
+    assert operations[1].concrete_path() == "/items/operation%20override"
+
+
 def test_target_dns_resolution_is_pinned_and_non_loopback_answers_are_rejected(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(
         "app.scanner.safety.socket.getaddrinfo",
@@ -508,6 +681,10 @@ def test_authenticated_transport_errors_are_reported_without_exception_details(
     assert endpoint["authenticated_status"] is None
     assert endpoint["authenticated_probe_status"] == "failed"
     assert endpoint["probe_error"] == f"Authenticated probe: {safe_error}."
+    assert safe_error in endpoint["authenticated_probe_explanation"]
+    assert primary_token not in endpoint["authenticated_probe_explanation"]
+    assert "Authorization" not in endpoint["authenticated_probe_explanation"]
+    assert "X-API-Key" not in endpoint["authenticated_probe_explanation"]
     assert result["status"] == "completed_with_errors"
     assert primary_token not in response.text
 
